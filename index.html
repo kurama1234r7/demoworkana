@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Consultorio Suppra</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    header { background: #2b7a78; padding: 20px; color: white; text-align: center; }
+    nav { display: flex; justify-content: center; background: #3aafa9; }
+    nav button {
+      background: none; border: none; padding: 14px 20px; color: white;
+      font-size: 16px; cursor: pointer;
+    }
+    nav button:hover { background: #2b7a78; }
+    section { display: none; padding: 20px; }
+    section.active { display: block; }
+    input, select, textarea {
+      display: block; width: 100%; padding: 10px; margin: 10px 0;
+      border: 1px solid #ccc; border-radius: 4px;
+    }
+    .form-section { max-width: 500px; margin: auto; }
+    .success { color: green; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #3aafa9; color: white; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Consultorio Médico SUPPRA</h1>
+    <p>Salud y Bienestar para Todos</p>
+  </header>
+  <nav>
+    <button onclick="showSection('inicio')">Inicio</button>
+    <button onclick="showSection('servicios')">Servicios</button>
+    <button onclick="showSection('reservar')">Reservar Cita</button>
+    <button onclick="showSection('admin')">Administración</button>
+  </nav>
+
+  <section id="inicio" class="active">
+    <h2>Bienvenido al sistema de reservas</h2>
+    <p>Desde aquí podrás conocer nuestros servicios, reservar tu cita médica y más.</p>
+  </section>
+
+  <section id="servicios">
+    <h2>Categorías de Salud</h2>
+    <ul>
+      <li>Medicina General</li>
+      <li>Pediatría</li>
+      <li>Odontología</li>
+      <li>Ginecología</li>
+      <li>Psicología</li>
+    </ul>
+  </section>
+
+  <section id="reservar">
+    <h2>Formulario de Reserva</h2>
+    <div class="form-section">
+      <input type="text" id="nombre" placeholder="Tu nombre completo" required>
+      <input type="email" id="correo" placeholder="Correo electrónico" required>
+      <input type="date" id="fecha" required>
+      <select id="especialidad">
+        <option value="">Selecciona especialidad</option>
+        <option>Medicina General</option>
+        <option>Pediatría</option>
+        <option>Odontología</option>
+        <option>Ginecología</option>
+        <option>Psicología</option>
+      </select>
+      <textarea id="comentario" placeholder="Comentario o síntomas..."></textarea>
+      <button onclick="guardarReserva()">Enviar Reserva</button>
+      <p id="msg" class="success hidden">¡Reserva enviada con éxito!</p>
+    </div>
+  </section>
+
+  <section id="admin">
+    <h2>Panel de Administración</h2>
+    <div class="form-section">
+      <input type="text" id="admin_user" placeholder="Usuario">
+      <input type="password" id="admin_pass" placeholder="Contraseña">
+      <button onclick="loginAdmin()">Ingresar</button>
+    </div>
+    <div id="panel_admin" class="hidden">
+      <h3>Reservas recibidas</h3>
+      <table id="tabla_reservas">
+        <thead>
+          <tr>
+            <th>Nombre</th><th>Correo</th><th>Fecha</th><th>Especialidad</th><th>Comentario</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    function showSection(id) {
+      document.querySelectorAll("section").forEach(sec => sec.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function guardarReserva() {
+      const nombre = document.getElementById("nombre").value;
+      const correo = document.getElementById("correo").value;
+      const fecha = document.getElementById("fecha").value;
+      const especialidad = document.getElementById("especialidad").value;
+      const comentario = document.getElementById("comentario").value;
+
+      if (!nombre || !correo || !fecha || !especialidad) {
+        alert("Por favor completa todos los campos.");
+        return;
+      }
+
+      const reservas = JSON.parse(localStorage.getItem("reservas") || "[]");
+      reservas.push({ nombre, correo, fecha, especialidad, comentario });
+      localStorage.setItem("reservas", JSON.stringify(reservas));
+
+      document.getElementById("msg").classList.remove("hidden");
+      setTimeout(() => {
+        document.getElementById("msg").classList.add("hidden");
+        document.getElementById("nombre").value = "";
+        document.getElementById("correo").value = "";
+        document.getElementById("fecha").value = "";
+        document.getElementById("especialidad").value = "";
+        document.getElementById("comentario").value = "";
+      }, 2500);
+    }
+
+    function loginAdmin() {
+      const user = document.getElementById("admin_user").value;
+      const pass = document.getElementById("admin_pass").value;
+      if (user === "admin" && pass === "1234") {
+        document.getElementById("panel_admin").classList.remove("hidden");
+        cargarReservas();
+      } else {
+        alert("Credenciales incorrectas.");
+      }
+    }
+
+    function cargarReservas() {
+      const reservas = JSON.parse(localStorage.getItem("reservas") || "[]");
+      const tbody = document.querySelector("#tabla_reservas tbody");
+      tbody.innerHTML = "";
+      reservas.forEach((r, i) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${r.nombre}</td>
+          <td>${r.correo}</td>
+          <td>${r.fecha}</td>
+          <td>${r.especialidad}</td>
+          <td>${r.comentario}</td>
+          <td><button onclick="eliminarReserva(${i})">Eliminar</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function eliminarReserva(index) {
+      const reservas = JSON.parse(localStorage.getItem("reservas") || "[]");
+      reservas.splice(index, 1);
+      localStorage.setItem("reservas", JSON.stringify(reservas));
+      cargarReservas();
+    }
+  </script>
+</body>
+</html>
